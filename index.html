@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sugarpop!</title>
+    <link rel="icon" type="image/png" href="Assets/Bubblegum favicon.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Press Start 2P', 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: #F7F5FF;
+            touch-action: none;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        #gameContainer {
+            width: 100%;
+            height: 100%;
+            max-width: 480px;
+            max-height: 100vh;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            background-color: #F7F5FF;
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #launchScreen {
+            background-image: url('Assets/Game Launch Screen.png');
+            background-color: #FFE5F0;
+        }
+
+        #menuScreen {
+            background-image: url('Assets/Game Menu Screen.png');
+            background-color: #FFD6E8;
+        }
+
+        #gameScreen {
+            background-image: url('Assets/Playing Game Screen.png');
+            background-color: #FFE0F0;
+        }
+
+        #gameoverScreen {
+            background-image: url('Assets/Gameover.png');
+            background-color: #FFB3D9;
+        }
+
+        .button-img {
+            cursor: pointer;
+            transition: transform 0.2s;
+            max-width: 200px;
+            height: auto;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .button-img:active {
+            transform: scale(0.95);
+        }
+
+        #scoreDisplay {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            font-weight: bold;
+            color: #E30C95;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+            pointer-events: none;
+        }
+
+        #bubblegum {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-image: url('Assets/Bubblegum Player.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .step {
+            position: absolute;
+            width: 100px;
+            height: 25px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            pointer-events: none;
+        }
+
+        #scoresListScreen {
+            background-color: #F7F5FF;
+        }
+
+        #scoresContent {
+            text-align: center;
+            padding: 20px;
+            max-width: 90%;
+            position: relative;
+            z-index: 10;
+        }
+
+        #topScoresImg {
+            max-width: 250px;
+            margin-bottom: 40px;
+        }
+
+        #scoresList {
+            list-style: none;
+            color: #E30C95;
+            font-size: 16px;
+            font-weight: normal;
+            line-height: 2;
+            margin-bottom: 30px;
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .control-area {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 150px;
+            z-index: 200;
+            display: none;
+        }
+
+        .control-area.active {
+            display: flex;
+        }
+
+        .control-btn {
+            flex: 1;
+            opacity: 0.3;
+            background: rgba(227, 12, 149, 0.1);
+        }
+
+        .control-btn.left {
+            border-right: 1px solid rgba(227, 12, 149, 0.2);
+        }
+
+        .control-btn:active {
+            opacity: 0.5;
+            background: rgba(227, 12, 149, 0.2);
+        }
+
+        @media (max-width: 480px) {
+            #scoreDisplay {
+                font-size: 32px;
+                top: 15px;
+            }
+
+            .button-img {
+                max-width: 180px;
+            }
+
+            #scoresList {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Launch Screen -->
+        <div id="launchScreen" class="screen active"></div>
+        
+        <!-- Menu Screen -->
+        <div id="menuScreen" class="screen">
+            <div class="menu-buttons">
+                <img src="Assets/Start Game.png" class="button-img" id="startBtn" alt="Start Game">
+                <img src="Assets/Scores.png" class="button-img" id="scoresBtn" alt="Scores">
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <div id="scoreDisplay">0</div>
+            <div id="bubblegum"></div>
+            <div class="control-area" id="controls">
+                <div class="control-btn left" id="leftBtn"></div>
+                <div class="control-btn right" id="rightBtn"></div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameoverScreen" class="screen">
+            <img src="Assets/Game over.png" class="button-img" style="margin-bottom: 30px; pointer-events: none;" alt="Game Over">
+            <img src="Assets/Menu.png" class="button-img" id="menuBtn" alt="Menu">
+        </div>
+
+        <!-- Scores List Screen -->
+        <div id="scoresListScreen" class="screen">
+            <img src="Assets/Top Scores Screen.png" style="max-width: 90%; height: auto; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;" alt="Scores Background">
+            <div id="scoresContent">
+                <ul id="scoresList"></ul>
+                <img src="Assets/Game Over.png" class="button-img" id="backBtn" alt="Back" style="margin-top: 40px;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const screens = {
+            launch: document.getElementById('launchScreen'),
+            menu: document.getElementById('menuScreen'),
+            game: document.getElementById('gameScreen'),
+            gameover: document.getElementById('gameoverScreen'),
+            scores: document.getElementById('scoresListScreen')
+        };
+
+        const bubblegum = document.getElementById('bubblegum');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const gameScreen = document.getElementById('gameScreen');
+        const controls = document.getElementById('controls');
+
+        const GAME_WIDTH = Math.min(480, window.innerWidth);
+        const GAME_HEIGHT = window.innerHeight;
+
+        let player = {
+            x: GAME_WIDTH / 2 - 30,
+            y: GAME_HEIGHT - 200,
+            width: 60,
+            height: 60,
+            velocityY: 0,
+            velocityX: 0,
+            speed: 6,
+            onGround: false
+        };
+
+        let score = 0;
+        let steps = [];
+        let gameActive = false;
+        let keys = { left: false, right: false };
+        
+        const gravity = 0.5;
+        const jumpForce = -13;
+        const stepWidth = 100;
+        const stepHeight = 25;
+        const stepImages = ['Assets/S1.png', 'Assets/S2.png', 'Assets/S3.png', 'Assets/S4.png', 
+                           'Assets/S5.png', 'Assets/S6.png', 'Assets/S7.png', 'Assets/S8.png'];
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenName].classList.add('active');
+            
+            if (screenName === 'game') {
+                controls.classList.add('active');
+            } else {
+                controls.classList.remove('active');
+            }
+        }
+
+        // Launch screen delay - 3 seconds
+        setTimeout(() => {
+            showScreen('menu');
+        }, 3000);
+
+        // Button events
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('menuBtn').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('scoresBtn').addEventListener('click', showScores);
+        document.getElementById('backBtn').addEventListener('click', () => showScreen('menu'));
+
+        // Touch controls
+        document.getElementById('leftBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys.left = true;
+        });
+        document.getElementById('leftBtn').addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys.left = false;
+        });
+        document.getElementById('rightBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys.right = true;
+        });
+        document.getElementById('rightBtn').addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys.right = false;
+        });
+
+        // Keyboard controls - added spacebar to jump
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = true;
+            if (e.key === 'ArrowRight') keys.right = true;
+            if (e.key === ' ' && gameActive && player.onGround) {
+                e.preventDefault();
+                player.velocityY = jumpForce;
+                player.onGround = false;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+        });
+
+        function startGame() {
+            showScreen('game');
+            score = 0;
+            scoreDisplay.textContent = score;
+            player.x = GAME_WIDTH / 2 - 30;
+            player.y = GAME_HEIGHT - 200;
+            player.velocityY = 0;
+            player.velocityX = 0;
+            player.onGround = false;
+            keys = { left: false, right: false };
+            steps.forEach(s => s.element.remove());
+            steps = [];
+            gameActive = true;
+
+            initSteps();
+            player.velocityY = jumpForce; // Auto jump on start
+            gameLoop();
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function initSteps() {
+            const startY = GAME_HEIGHT - 150;
+            for (let i = 0; i < 7; i++) {
+                createStep(startY - (i * 110));
+            }
+        }
+
+        function createStep(yPosition) {
+            const step = document.createElement('div');
+            step.className = 'step';
+            step.style.width = stepWidth + 'px';
+            step.style.height = stepHeight + 'px';
+            const xPos = Math.random() * (GAME_WIDTH - stepWidth - 60) + 30;
+            step.style.left = xPos + 'px';
+            step.style.top = yPosition + 'px';
+            
+            const randomImage = stepImages[Math.floor(Math.random() * stepImages.length)];
+            step.style.backgroundImage = `url('${randomImage}')`;
+            
+            gameScreen.appendChild(step);
+            steps.push({
+                element: step,
+                x: xPos,
+                y: yPosition,
+                scored: false
+            });
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // Movement
+            if (keys.left) {
+                player.velocityX = -player.speed;
+            } else if (keys.right) {
+                player.velocityX = player.speed;
+            } else {
+                player.velocityX = 0;
+            }
+
+            player.x += player.velocityX;
+            
+            // Only apply gravity if not on ground
+            if (!player.onGround) {
+                player.velocityY += gravity;
+                player.y += player.velocityY;
+            }
+
+            // Boundary check
+            if (player.x < 0) player.x = 0;
+            if (player.x > GAME_WIDTH - player.width) player.x = GAME_WIDTH - player.width;
+
+            // Reset onGround
+            let wasOnGround = player.onGround;
+            player.onGround = false;
+
+            // Collision detection
+            steps.forEach(step => {
+                // Check if falling onto a step
+                if (player.velocityY >= 0 &&
+                    player.y + player.height >= step.y &&
+                    player.y + player.height <= step.y + stepHeight + 15 &&
+                    player.x + player.width - 10 > step.x &&
+                    player.x + 10 < step.x + stepWidth) {
+                    
+                    // Land on step
+                    player.onGround = true;
+                    player.y = step.y - player.height;
+                    player.velocityY = 0;
+                    
+                    // Score only once per step
+                    if (!step.scored) {
+                        step.scored = true;
+                        score += 10;
+                        scoreDisplay.textContent = score;
+
+                        // Move all steps down
+                        steps.forEach(s => {
+                            s.y += 110;
+                            s.element.style.top = s.y + 'px';
+                        });
+
+                        // Create new step at top
+                        const highestStep = Math.min(...steps.map(s => s.y));
+                        if (highestStep > -50) {
+                            createStep(-40);
+                        }
+                    }
+                }
+            });
+
+            // Remove off-screen steps
+            steps = steps.filter(step => {
+                if (step.y > GAME_HEIGHT + 50) {
+                    step.element.remove();
+                    return false;
+                }
+                return true;
+            });
+
+            // Game over check
+            if (player.y > GAME_HEIGHT) {
+                gameOver();
+                return;
+            }
+
+            // Update player position
+            bubblegum.style.left = player.x + 'px';
+            bubblegum.style.top = player.y + 'px';
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            saveScore(score);
+            showScreen('gameover');
+            steps.forEach(step => step.element.remove());
+            steps = [];
+        }
+
+        function saveScore(newScore) {
+            let scores = JSON.parse(localStorage.getItem('sugarpopScores') || '[]');
+            scores.push(newScore);
+            scores.sort((a, b) => b - a);
+            scores = scores.slice(0, 10);
+            localStorage.setItem('sugarpopScores', JSON.stringify(scores));
+        }
+
+        function showScores() {
+            showScreen('scores');
+            const scoresList = document.getElementById('scoresList');
+            const scores = JSON.parse(localStorage.getItem('sugarpopScores') || '[]');
+            
+            scoresList.innerHTML = '';
+            if (scores.length === 0) {
+                scoresList.innerHTML = '<li>No scores yet! 🍬</li>';
+            } else {
+                scores.forEach((s, i) => {
+                    const li = document.createElement('li');
+                    li.textContent = `${i + 1}. ${s} points`;
+                    scoresList.appendChild(li);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
